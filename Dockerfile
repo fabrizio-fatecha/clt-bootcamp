@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /source
 
 COPY Directory.Build.props Directory.Packages.props ./
@@ -9,7 +9,7 @@ COPY src/ProductsCqrs.Api/ProductsCqrs.Api.csproj src/ProductsCqrs.Api/
 RUN dotnet restore src/ProductsCqrs.Api/ProductsCqrs.Api.csproj
 
 COPY src ./src
-RUN dotnet publish src/ProductsCqrs.Api/ProductsCqrs.Api.csproj -c Release -o /app --no-restore
+RUN dotnet publish src/ProductsCqrs.Api/ProductsCqrs.Api.csproj -c Release -o /app --no-restore -p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
