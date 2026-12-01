@@ -62,6 +62,8 @@ Ej: ProductEndpoints (Minimal API), manejo de errores y límite por IP.
 Regla: las dependencias apuntan hacia adentro. Domain no conoce a nadie.
 </pre>
 
+<img src="images/architecture-es.png" alt="Arquitectura implementada" width="800">
+
 English :
 
 <pre>
@@ -79,3 +81,5 @@ Ex: ProductEndpoints (Minimal API), error handling and per-IP limits.
 
 Rule: dependencies point inward. Domain knows nothing about the other layers.
 </pre>
+
+<img src="images/architecture-en.png" alt="Implemented architecture" width="800">
