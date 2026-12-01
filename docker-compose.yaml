@@ -23,7 +23,7 @@ services:
 
   api:
     build: .
-    image: products-cqrs-api:latest
+    image: fabriziogiovannifatechavera/bootcamp-clt-api:1.0.2
     container_name: bootcamp-api
     restart: unless-stopped
     environment:

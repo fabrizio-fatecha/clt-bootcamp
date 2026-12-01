@@ -14,6 +14,7 @@ Spanish :
     En producción corre en Kubernetes con minikube y Helm (carpeta helm/products-cqrs). El Ingress ocupa el lugar del nginx.
 
     La imagen se baja de Docker Hub: fabriziogiovannifatechavera/bootcamp-clt-api:1.0.2
+    Es multiarquitectura: sirve para linux/amd64 y linux/arm64.
     Para probarlo en local: minikube start, helm install products-cqrs helm/products-cqrs -f helm/products-cqrs/values-dev.yaml y kubectl port-forward svc/products-cqrs-api 8080:80 (http://localhost:8080/scalar)
 
     En prod la clave de la base va en un Secret creado a mano (products-cqrs-secret), no en el repo.
@@ -32,6 +33,7 @@ English :
     In production it runs on Kubernetes with minikube and Helm (`helm/products-cqrs` folder). The Ingress takes the place of nginx.
 
     The image is pulled from Docker Hub: `fabriziogiovannifatechavera/bootcamp-clt-api:1.0.2`
+    It is multi-architecture: it works on `linux/amd64` and `linux/arm64`.
     To try it locally: `minikube start`, `helm install products-cqrs helm/products-cqrs -f helm/products-cqrs/values-dev.yaml` and `kubectl port-forward svc/products-cqrs-api 8080:80` (http://localhost:8080/scalar)
 
     In prod the database password goes in a Secret created by hand (`products-cqrs-secret`), not in the repo.
