@@ -3,4 +3,4 @@ name: products-cqrs
 description: Products API built with Clean Architecture and CQRS on PostgreSQL
 type: application
 version: 0.1.0
-appVersion: "1.0"
+appVersion: "1.0.2"
