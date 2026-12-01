@@ -1,0 +1,1 @@
+../../../../db/02_insert_products.sql

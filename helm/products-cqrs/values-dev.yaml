@@ -1,0 +1,9 @@
+api:
+  config:
+    ASPNETCORE_ENVIRONMENT: Development
+
+ingress:
+  host: products.local
+
+secret:
+  postgresPassword: dev-password-descartable

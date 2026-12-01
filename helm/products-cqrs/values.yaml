@@ -1,0 +1,57 @@
+nameOverride: ""
+fullnameOverride: ""
+
+api:
+  image:
+    repository: products-cqrs-api
+    tag: ""
+    pullPolicy: IfNotPresent
+  replicaCount: 1
+  containerPort: 8080
+  probePath: /openapi/v1.json
+  rateLimit:
+    readsPerDay: 50
+    writesPerDay: 1
+  config:
+    ASPNETCORE_ENVIRONMENT: Production
+    Logging__LogLevel__Default: Information
+    Logging__LogLevel__Microsoft.AspNetCore: Warning
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+service:
+  type: ClusterIP
+  port: 80
+  nodePort: null
+
+ingress:
+  enabled: true
+  className: nginx
+  host: products.local
+  appRoot: /scalar
+  annotations: {}
+
+database:
+  image:
+    repository: postgres
+    tag: "17"
+  name: bootcamp_db
+  user: bootcamp_user
+  port: 5432
+  storage:
+    size: 2Gi
+    storageClassName: ""
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 384Mi
+
+secret:
+  existingSecret: ""
+  postgresPassword: ""

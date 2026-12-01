@@ -11,6 +11,13 @@ Spanish :
 
     Cada IP puede hacer 50 lecturas y 1 escritura (crear, editar o borrar) por día. Los números se cambian en el .env.
 
+    En producción corre en Kubernetes con minikube y Helm (carpeta helm/products-cqrs). El Ingress ocupa el lugar del nginx.
+
+    Para probarlo en local: minikube start, docker build -t products-cqrs-api:1.0.0 . y minikube image load products-cqrs-api:1.0.0
+    Después helm install products-cqrs helm/products-cqrs -f helm/products-cqrs/values-dev.yaml y kubectl port-forward svc/products-cqrs-api 8080:80 (http://localhost:8080/scalar)
+
+    En prod la clave de la base va en un Secret creado a mano (products-cqrs-secret), no en el repo.
+
 English :
 
     Products CQRS: A .NET 10 product API built using Clean Architecture and CQRS, with PostgreSQL and Nginx—all containerized via Docker.
@@ -21,6 +28,13 @@ English :
     For development: run `docker compose up -d db`, then execute `dotnet run --project src/ProductsCqrs.Api` (available at `http://localhost:5280/scalar`).
 
     Each IP address is limited to 50 read operations and 1 write operation (create, edit, or delete) per day. These limits can be adjusted in the `.env` file.
+
+    In production it runs on Kubernetes with minikube and Helm (`helm/products-cqrs` folder). The Ingress takes the place of nginx.
+
+    To try it locally: `minikube start`, `docker build -t products-cqrs-api:1.0.0 .` and `minikube image load products-cqrs-api:1.0.0`
+    Then `helm install products-cqrs helm/products-cqrs -f helm/products-cqrs/values-dev.yaml` and `kubectl port-forward svc/products-cqrs-api 8080:80` (http://localhost:8080/scalar)
+
+    In prod the database password goes in a Secret created by hand (`products-cqrs-secret`), not in the repo.
 
 <img src="images/demo.png" alt="Demo" width="70" align="middle"> Demo funcional / Functional demo : https://products.fatecha.com.py
 
