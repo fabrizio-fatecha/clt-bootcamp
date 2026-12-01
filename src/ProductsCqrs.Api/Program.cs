@@ -1,6 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using DotNetEnv;
+using ProductsCqrs.Api.Documentation;
 using ProductsCqrs.Api.Endpoints;
 using ProductsCqrs.Api.ExceptionHandling;
 using ProductsCqrs.Api.RateLimiting;
@@ -18,7 +19,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
 {
     document.Info.Title = "API de Productos";
-    document.Info.Description = "Catálogo de productos construido con Clean Architecture y CQRS. Código fuente: https://github.com/fabrizio-fatecha/clt-bootcamp";
+    document.Info.Description = ApiDescription.Text;
     return Task.CompletedTask;
 }));
 builder.Services.AddProblemDetails();
