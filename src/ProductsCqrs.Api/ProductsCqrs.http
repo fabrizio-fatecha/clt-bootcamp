@@ -1,19 +1,19 @@
 @baseUrl = http://localhost:5280
 @productId = 1
 
-GET {{baseUrl}}/api/products
+GET {{baseUrl}}/v1/api/products
 
 ###
 
-GET {{baseUrl}}/api/products?search=logitech&page=1&pageSize=5
+GET {{baseUrl}}/v1/api/products?search=logitech&page=1&pageSize=5
 
 ###
 
-GET {{baseUrl}}/api/products/{{productId}}
+GET {{baseUrl}}/v1/api/products/{{productId}}
 
 ###
 
-POST {{baseUrl}}/api/products
+POST {{baseUrl}}/v1/api/products
 Content-Type: application/json
 
 {
@@ -25,7 +25,7 @@ Content-Type: application/json
 
 ###
 
-POST {{baseUrl}}/api/products
+POST {{baseUrl}}/v1/api/products
 Content-Type: application/json
 
 {
@@ -37,7 +37,7 @@ Content-Type: application/json
 
 ###
 
-POST {{baseUrl}}/api/products
+POST {{baseUrl}}/v1/api/products
 Content-Type: application/json
 
 {
@@ -48,7 +48,7 @@ Content-Type: application/json
 
 ###
 
-PUT {{baseUrl}}/api/products/{{productId}}
+PUT {{baseUrl}}/v1/api/products/{{productId}}
 Content-Type: application/json
 
 {
@@ -60,8 +60,8 @@ Content-Type: application/json
 
 ###
 
-DELETE {{baseUrl}}/api/products/{{productId}}
+DELETE {{baseUrl}}/v1/api/products/{{productId}}
 
 ###
 
-GET {{baseUrl}}/api/products/99999
+GET {{baseUrl}}/v1/api/products/99999

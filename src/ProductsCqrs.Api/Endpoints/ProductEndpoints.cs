@@ -15,7 +15,7 @@ public static class ProductEndpoints
 {
     public static IEndpointRouteBuilder MapProductEndpoints(this IEndpointRouteBuilder app)
     {
-        var products = app.MapGroup("/api/products")
+        var products = app.MapGroup("/v1/api/products")
             .WithTags("Productos")
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
