@@ -2,39 +2,73 @@
 
 Spanish :
 
-    Products CQRS: API de productos en .NET 10 con Clean Architecture y CQRS, con PostgreSQL. Corre con Docker Compose (con nginx) o en Kubernetes con minikube y Helm, que es lo que usa producción.
+    Products CQRS: API de productos en .NET 10 con Clean Architecture y CQRS, con PostgreSQL. Logs estructurados con Serilog y Seq. Corre con Docker Compose (con nginx) o en Kubernetes con minikube y Helm, que es lo que usa producción.
 
     Para Docker Compose y para desarrollar, primero se copia .env.example a .env y se completa la clave POSTGRES_PASSWORD. Ahí están todas las variables.
 
-    Con Docker Compose: docker compose up -d --build y se abre http://localhost/scalar
+    Con Docker Compose: docker compose up -d --build, se abre http://localhost/scalar y los logs se ven en Seq: http://localhost:5341
     Para desarrollar: docker compose up -d db y después dotnet run --project src/ProductsCqrs.Api (http://localhost:5280/scalar)
 
     Cada IP puede hacer 50 lecturas y 1 escritura (crear, editar o borrar) por día. Los números se cambian en el .env, o en helm/products-cqrs/values.yaml con Kubernetes.
 
-    Con Kubernetes (carpeta helm/products-cqrs): minikube start, helm install products-cqrs helm/products-cqrs -f helm/products-cqrs/values-dev.yaml y kubectl port-forward svc/products-cqrs-api 8080:80 (http://localhost:8080/scalar)
-    El Ingress ocupa el lugar del nginx. En producción la clave de la base va en un Secret creado a mano (products-cqrs-secret), no en el repo.
+    La API está versionada: los endpoints viven bajo /v1/api/products (la ruta anterior /api/products ya no existe).
 
-    La imagen se baja de Docker Hub: fabriziogiovannifatechavera/bootcamp-clt-api:1.0.2
+    Con Kubernetes (carpeta helm/products-cqrs): minikube start, helm install products-cqrs helm/products-cqrs -f helm/products-cqrs/values-dev.yaml y kubectl port-forward svc/products-cqrs-api 8080:80 (http://localhost:8080/scalar)
+    El Ingress ocupa el lugar del nginx. Desarrollo y producción usan el mismo chart y la misma configuración: solo cambian el host del Ingress y el origen del Secret. En producción el Secret (products-cqrs-secret) se crea a mano y no va en el repo; sus claves están en docs/cicd.md.
+    Los pods de la API corren sin root, con el sistema de archivos de solo lectura y sin capabilities.
+
+    La imagen se baja de Docker Hub: fabriziogiovannifatechavera/bootcamp-clt-api:1.1.0
     Es multiarquitectura: sirve para linux/amd64 y linux/arm64.
 
 English :
 
-    Products CQRS: A .NET 10 product API built using Clean Architecture and CQRS, with PostgreSQL. It runs with Docker Compose (with Nginx) or on Kubernetes with minikube and Helm, which is what production uses.
+    Products CQRS: A .NET 10 product API built using Clean Architecture and CQRS, with PostgreSQL. Structured logging with Serilog and Seq. It runs with Docker Compose (with Nginx) or on Kubernetes with minikube and Helm, which is what production uses.
 
     For Docker Compose and for development, first copy `.env.example` to `.env` and provide a value for the `POSTGRES_PASSWORD` key. All necessary variables are defined there.
 
-    With Docker Compose: execute `docker compose up -d --build` and access `http://localhost/scalar`.
+    With Docker Compose: execute `docker compose up -d --build`, access `http://localhost/scalar`, and read the logs in Seq at `http://localhost:5341`.
     For development: run `docker compose up -d db`, then execute `dotnet run --project src/ProductsCqrs.Api` (available at `http://localhost:5280/scalar`).
 
     Each IP address is limited to 50 read operations and 1 write operation (create, edit, or delete) per day. These limits can be adjusted in the `.env` file, or in `helm/products-cqrs/values.yaml` on Kubernetes.
 
-    On Kubernetes (`helm/products-cqrs` folder): `minikube start`, `helm install products-cqrs helm/products-cqrs -f helm/products-cqrs/values-dev.yaml` and `kubectl port-forward svc/products-cqrs-api 8080:80` (http://localhost:8080/scalar)
-    The Ingress takes the place of nginx. In production the database password goes in a Secret created by hand (`products-cqrs-secret`), not in the repo.
+    The API is versioned: endpoints live under `/v1/api/products` (the previous `/api/products` route no longer exists).
 
-    The image is pulled from Docker Hub: `fabriziogiovannifatechavera/bootcamp-clt-api:1.0.2`
+    On Kubernetes (`helm/products-cqrs` folder): `minikube start`, `helm install products-cqrs helm/products-cqrs -f helm/products-cqrs/values-dev.yaml` and `kubectl port-forward svc/products-cqrs-api 8080:80` (http://localhost:8080/scalar)
+    The Ingress takes the place of nginx. Development and production use the same chart and the same configuration: only the Ingress host and the origin of the Secret change. In production the Secret (`products-cqrs-secret`) is created by hand and is not in the repo; its keys are listed in `docs/cicd.md`.
+    The API pods run as non-root, with a read-only filesystem and no capabilities.
+
+    The image is pulled from Docker Hub: `fabriziogiovannifatechavera/bootcamp-clt-api:1.1.0`
     It is multi-architecture: it works on `linux/amd64` and `linux/arm64`.
 
 <img src="images/demo.png" alt="Demo" width="70" align="middle"> Demo funcional / Functional demo : https://products.fatecha.com.py
+
+## Logs / Logging
+
+Spanish :
+
+    La API escribe logs estructurados con Serilog (solo en la capa Api; Application usa Microsoft.Extensions.Logging). Van a la consola y, si existe SEQ_SERVER_URL, también a Seq.
+    Cada evento lleva propiedades que se pueden filtrar: Application, Environment, MachineName (el pod), ClientIp, StatusCode, ProductId, Request, Policy.
+    Niveles: Information para lo que salió bien y los eventos de negocio; Warning para fallos esperados (validación, 404, regla de dominio, límite diario excedido); Error solo para fallos inesperados (500) con su excepción; Fatal si la API no puede arrancar.
+    En Kubernetes, Seq corre dentro del cluster y no se expone a internet: kubectl port-forward svc/products-cqrs-seq 8081:80 y se abre http://localhost:8081 (usuario admin).
+
+English :
+
+    The API writes structured logs with Serilog (in the Api layer only; Application uses Microsoft.Extensions.Logging). They go to the console and, if `SEQ_SERVER_URL` is set, to Seq as well.
+    Every event carries filterable properties: Application, Environment, MachineName (the pod), ClientIp, StatusCode, ProductId, Request, Policy.
+    Levels: Information for successful operations and business events; Warning for expected failures (validation, 404, domain rule, daily limit exceeded); Error only for unexpected failures (500) with their exception; Fatal if the API cannot start.
+    On Kubernetes, Seq runs inside the cluster and is not exposed to the internet: `kubectl port-forward svc/products-cqrs-seq 8081:80` and open `http://localhost:8081` (user `admin`).
+
+## CI/CD
+
+Spanish :
+
+    GitHub Actions (carpeta .github/workflows): ci.yml compila, valida el chart de Helm y construye la imagen en cada pull request y push a main. cd.yml publica la imagen en Docker Hub y despliega en producción al subir un tag vX.Y.Z.
+    El repositorio es producción: el deploy aplica helm/products-cqrs con values-prod.yaml, sin ningún valor extra. Cómo publicar una versión, configurar GitHub y el runner del servidor: docs/cicd.md
+
+English :
+
+    GitHub Actions (`.github/workflows` folder): `ci.yml` builds, validates the Helm chart and builds the image on every pull request and push to main. `cd.yml` publishes the image to Docker Hub and deploys to production when a `vX.Y.Z` tag is pushed.
+    The repository is production: the deploy applies `helm/products-cqrs` with `values-prod.yaml`, with no extra values. How to release a version, configure GitHub and the server runner: `docs/cicd.md`
 
 ## Capas / Layers
 
