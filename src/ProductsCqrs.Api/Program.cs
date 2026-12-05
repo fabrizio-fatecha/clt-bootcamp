@@ -12,7 +12,6 @@ using Serilog;
 
 Env.NoClobber().TraversePath().Load();
 
-// Logger mínimo para registrar los errores de arranque (por ejemplo, una variable de entorno faltante).
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console(outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] {Message:lj}{NewLine}{Exception}")
     .CreateBootstrapLogger();

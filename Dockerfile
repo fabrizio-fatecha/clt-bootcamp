@@ -17,7 +17,6 @@ COPY --from=build /app .
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
 
-# Usuario sin privilegios que ya incluyen las imágenes oficiales de .NET.
 USER $APP_UID
 
 ENTRYPOINT ["dotnet", "ProductsCqrs.Api.dll"]

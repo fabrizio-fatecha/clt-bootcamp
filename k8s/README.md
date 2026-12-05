@@ -1,6 +1,6 @@
 # Manifiestos de Kubernetes
 
-Esta carpeta es el **mismo chart de `helm/products-cqrs` ya renderizado** con `values-prod.yaml`. No es una configuración distinta: se genera con `python3 scripts/generar-k8s.py` y el CI falla si no coincide con el chart.
+Estos manifiestos son la **misma configuración que el chart de `helm/products-cqrs`** con `values-prod.yaml` (la de producción). No son una configuración distinta: si se cambia una cosa, hay que cambiarla en los dos lugares.
 
 | Archivo | Qué es |
 |---|---|

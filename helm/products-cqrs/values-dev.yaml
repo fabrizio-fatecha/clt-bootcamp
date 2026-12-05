@@ -1,7 +1,6 @@
 ingress:
   host: products.local
 
-# Claves descartables solo para minikube local. El usuario de Seq es "admin" y su clave es "dev-password-descartable".
 secret:
   postgresPassword: dev-password-descartable
   seqAdminPasswordHash: "QKzExxX6fEsp8SVFQKIQQNL7rkw900fHRcHuScOoyRttYZ4CWiTBakWdc0xKExv6ZQ1UXLMlqSvXZWGWuUiaWmuo3bkacoStlJl+Csbo8i9D"

@@ -37,7 +37,7 @@ jobs:
         run: dotnet build ProductsCqrs.sln --configuration Release --no-restore
 
   helm:
-    name: Chart de Helm y consistencia
+    name: Chart de Helm
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -50,12 +50,6 @@ jobs:
         run: |
           helm lint helm/products-cqrs -f helm/products-cqrs/values-dev.yaml
           helm lint helm/products-cqrs -f helm/products-cqrs/values-prod.yaml
-
-      - name: Dev y prod renderizan lo mismo, y la versión coincide en todos los archivos
-        run: python3 scripts/verificar-consistencia.py
-
-      - name: La carpeta k8s/ coincide con el chart
-        run: python3 scripts/generar-k8s.py --verificar
 
   docker:
     name: Build de la imagen

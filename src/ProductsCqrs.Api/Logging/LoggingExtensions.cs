@@ -30,7 +30,6 @@ public static class LoggingExtensions
                 if (exception is not null || httpContext.Response.StatusCode >= StatusCodes.Status500InternalServerError)
                     return LogEventLevel.Error;
 
-                // Los probes de Kubernetes consultan el documento OpenAPI cada pocos segundos: no se registran.
                 if (httpContext.Request.Path.StartsWithSegments("/openapi") && httpContext.Response.StatusCode < StatusCodes.Status400BadRequest)
                     return LogEventLevel.Verbose;
 
@@ -48,8 +47,6 @@ public static class LoggingExtensions
     public static string ClientIp(HttpContext httpContext)
         => httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
-    // Seq es opcional: sin SEQ_SERVER_URL la API solo escribe en la consola.
-    // Si Seq no responde, el sink acumula en memoria y reintenta: la API nunca falla por eso.
     private static void WriteToSeq(LoggerConfiguration logger, IConfiguration configuration)
     {
         var serverUrl = configuration["SEQ_SERVER_URL"];

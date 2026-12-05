@@ -24,8 +24,6 @@ internal sealed class LoggingBehavior<TRequest, TResponse>(ILogger<LoggingBehavi
         }
         catch (Exception exception) when (exception is ValidationException or NotFoundException or DomainException)
         {
-            // Fallo esperado (error del cliente): Warning. Cualquier otra excepción es un error
-            // inesperado y se registra una sola vez como Error en el GlobalExceptionHandler.
             logger.LogWarning("{Request} rechazado en {Milliseconds:N1} ms: {Reason}", requestName, ElapsedMilliseconds(startedAt), exception.Message);
             throw;
         }

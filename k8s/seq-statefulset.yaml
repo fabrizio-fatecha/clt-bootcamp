@@ -1,5 +1,3 @@
-# Generado por scripts/generar-k8s.py a partir de helm/products-cqrs con values-prod.yaml.
-# No editar a mano: se cambia el chart y se vuelve a generar.
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:

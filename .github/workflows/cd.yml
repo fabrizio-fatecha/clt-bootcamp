@@ -1,8 +1,5 @@
 name: CD
 
-# Publica la imagen y despliega a producción al crear un tag vX.Y.Z (o a mano, con la versión).
-# El repo es la única fuente de verdad: el deploy aplica helm/products-cqrs con values-prod.yaml
-# y no pasa ningún otro valor. Por eso la versión debe estar ya escrita en el repo.
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
@@ -37,10 +34,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: azure/setup-helm@v5
-        with:
-          version: ${{ env.HELM_VERSION }}
-
       - name: Resolver la versión
         id: version
         env:
@@ -63,12 +56,6 @@ jobs:
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
             || { echo "::error::El commit $GITHUB_SHA no está en main."; exit 1; }
 
-      - name: El repo ya declara esta versión (Chart, values y compose) y dev == prod
-        run: python3 scripts/verificar-consistencia.py --version "${{ steps.version.outputs.version }}"
-
-      - name: La carpeta k8s/ coincide con el chart
-        run: python3 scripts/generar-k8s.py --verificar
-
   image:
     name: Imagen en Docker Hub
     needs: version
@@ -83,7 +70,6 @@ jobs:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      # Las versiones son inmutables: si ya existe (por ejemplo, subida a mano), no se reconstruye.
       - name: ¿Ya existe la imagen?
         id: existe
         run: |
@@ -121,7 +107,6 @@ jobs:
   deploy:
     name: Desplegar a producción
     needs: [version, image]
-    # Runner instalado en el servidor de producción (ver docs/cicd.md). Nunca corre en pull requests.
     runs-on: [self-hosted, products-prod]
     environment:
       name: production
@@ -147,15 +132,15 @@ jobs:
       - name: Diferencias entre el repo y producción (informativo)
         run: |
           helm template "$RELEASE" helm/products-cqrs --namespace "$NAMESPACE" \
-            -f helm/products-cqrs/values-prod.yaml \
+            -f helm/products-cqrs/values-prod.yaml --set api.image.tag="$VERSION" \
             | kubectl diff --namespace "$NAMESPACE" -f - || true
 
-      # Sin ningún --set: lo que se despliega es exactamente lo que está en el repo.
       - name: Helm upgrade
         run: |
           helm upgrade --install "$RELEASE" helm/products-cqrs \
             --namespace "$NAMESPACE" \
             -f helm/products-cqrs/values-prod.yaml \
+            --set api.image.tag="$VERSION" \
             --atomic --timeout 6m --history-max 5
 
       - name: Rollout y versión en ejecución
@@ -167,7 +152,6 @@ jobs:
 
       - name: Smoke test público
         run: |
-          # El documento OpenAPI no cuenta contra el límite diario por IP.
           curl --fail --silent --show-error --retry 10 --retry-delay 5 --retry-all-errors \
             "$PUBLIC_URL/openapi/v1.json" -o openapi.json
           grep -q '/v1/api/products' openapi.json

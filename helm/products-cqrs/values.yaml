@@ -6,8 +6,6 @@ api:
     repository: fabriziogiovannifatechavera/bootcamp-clt-api
     tag: "1.1.0"
     pullPolicy: IfNotPresent
-  # 1 réplica a propósito: el límite por IP vive en la memoria de cada pod, con N réplicas
-  # el límite real se multiplicaría por N.
   replicaCount: 1
   containerPort: 8080
   probePath: /openapi/v1.json
@@ -64,8 +62,6 @@ database:
     limits:
       memory: 384Mi
 
-# Seq: centraliza los logs estructurados de la API (Serilog). No se expone con Ingress:
-# se entra con "kubectl port-forward" (ver NOTES.txt). Requiere SEQ_FIRSTRUN_ADMINPASSWORDHASH en el Secret.
 seq:
   enabled: true
   image:
@@ -74,14 +70,11 @@ seq:
     pullPolicy: IfNotPresent
   service:
     port: 80
-  # Fracción de la RAM del contenedor que Seq usa como caché.
   cacheSystemRamTarget: "0.5"
   storage:
     size: 2Gi
     storageClassName: ""
   podSecurityContext: {}
-  # La imagen de Seq corre como root y su binario usa la capability NET_BIND_SERVICE (puerto 80):
-  # con "drop: ALL" no arranca ("Operation not permitted"). Se descarta todo menos esa.
   securityContext:
     allowPrivilegeEscalation: false
     capabilities:
@@ -99,7 +92,5 @@ seq:
 secret:
   existingSecret: ""
   postgresPassword: ""
-  # Hash de la contraseña del usuario "admin" de Seq (solo se aplica la primera vez que arranca Seq).
   seqAdminPasswordHash: ""
-  # Opcional: API key de ingesta de Seq.
   seqApiKey: ""
