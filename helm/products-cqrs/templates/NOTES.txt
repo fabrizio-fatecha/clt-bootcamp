@@ -7,5 +7,11 @@ Para ver el estado de los pods:
 La documentación está en http://{{ .Values.ingress.host }}/scalar
 Si el dominio no resuelve, hay que apuntarlo a la IP de minikube en el archivo hosts.
 {{- end }}
+{{- if .Values.seq.enabled }}
+
+Los logs están en Seq. No se expone con Ingress: se entra con port-forward y el usuario "admin":
+  kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "products-cqrs.fullname" . }}-seq 8081:{{ .Values.seq.service.port }}
+y se abre http://localhost:8081
+{{- end }}
 
 Después de reiniciar el servidor hay que volver a levantar el cluster con: minikube start

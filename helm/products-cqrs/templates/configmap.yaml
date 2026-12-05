@@ -13,6 +13,9 @@ data:
   POSTGRES_USER: {{ .Values.database.user | quote }}
   RATE_LIMIT_READS_PER_DAY: {{ .Values.api.rateLimit.readsPerDay | quote }}
   RATE_LIMIT_WRITES_PER_DAY: {{ .Values.api.rateLimit.writesPerDay | quote }}
+  {{- if .Values.seq.enabled }}
+  SEQ_SERVER_URL: "http://{{ include "products-cqrs.fullname" . }}-seq:{{ .Values.seq.service.port }}"
+  {{- end }}
   {{- range $key, $value := .Values.api.config }}
   {{ $key }}: {{ $value | quote }}
   {{- end }}

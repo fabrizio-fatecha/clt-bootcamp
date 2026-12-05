@@ -1,7 +1,3 @@
-api:
-  config:
-    ASPNETCORE_ENVIRONMENT: Production
-
 ingress:
   host: products.fatecha.com.py
 
