@@ -14,5 +14,10 @@ RUN dotnet publish src/ProductsCqrs.Api/ProductsCqrs.Api.csproj -c Release -o /a
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app .
+ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
+
+# Usuario sin privilegios que ya incluyen las imágenes oficiales de .NET.
+USER $APP_UID
+
 ENTRYPOINT ["dotnet", "ProductsCqrs.Api.dll"]

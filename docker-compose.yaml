@@ -21,9 +21,21 @@ services:
       timeout: 3s
       retries: 12
 
+  seq:
+    image: datalust/seq:2026.2.17775
+    container_name: bootcamp-seq
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      SEQ_FIRSTRUN_NOAUTHENTICATION: "true"
+    ports:
+      - "127.0.0.1:5341:80"
+    volumes:
+      - seqdata:/data
+
   api:
     build: .
-    image: fabriziogiovannifatechavera/bootcamp-clt-api:1.0.2
+    image: fabriziogiovannifatechavera/bootcamp-clt-api:1.1.0
     container_name: bootcamp-api
     restart: unless-stopped
     environment:
@@ -32,9 +44,12 @@ services:
       RATE_LIMIT_READS_PER_DAY: ${RATE_LIMIT_READS_PER_DAY:?Falta RATE_LIMIT_READS_PER_DAY en el archivo .env}
       RATE_LIMIT_WRITES_PER_DAY: ${RATE_LIMIT_WRITES_PER_DAY:?Falta RATE_LIMIT_WRITES_PER_DAY en el archivo .env}
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      SEQ_SERVER_URL: http://seq:80
     depends_on:
       db:
         condition: service_healthy
+      seq:
+        condition: service_started
 
   bootcamp-nginx:
     image: nginx:stable-alpine
@@ -49,3 +64,4 @@ services:
 
 volumes:
   pgdata:
+  seqdata:
