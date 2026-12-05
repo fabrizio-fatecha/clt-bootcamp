@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using ProductsCqrs.Api.Logging;
 using ProductsCqrs.Infrastructure;
 
 namespace ProductsCqrs.Api.RateLimiting;
@@ -28,7 +29,7 @@ public static class RateLimitingExtensions
 
     private static RateLimitPartition<string> LimitPerIp(HttpContext httpContext, int requestsPerDay)
     {
-        var clientIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var clientIp = LoggingExtensions.ClientIp(httpContext);
 
         return RateLimitPartition.GetFixedWindowLimiter(clientIp, _ => new FixedWindowRateLimiterOptions
         {
@@ -46,9 +47,21 @@ public static class RateLimitingExtensions
         if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
             httpContext.Response.Headers.RetryAfter = ((int)retryAfter.TotalSeconds).ToString(CultureInfo.InvariantCulture);
 
-        var detail = HttpMethods.IsGet(httpContext.Request.Method)
-            ? $"Se alcanzó el límite diario de lecturas para su dirección IP. Máximo por día: {settings.ReadsPerDay}. Intente nuevamente más tarde."
-            : $"Se alcanzó el límite diario de escrituras (crear, actualizar o eliminar) para su dirección IP. Máximo por día: {settings.WritesPerDay}. Intente nuevamente más tarde.";
+        var isRead = HttpMethods.IsGet(httpContext.Request.Method);
+        var limit = isRead ? settings.ReadsPerDay : settings.WritesPerDay;
+
+        var detail = isRead
+            ? $"Se alcanzó el límite diario de lecturas para su dirección IP. Máximo por día: {limit}. Intente nuevamente más tarde."
+            : $"Se alcanzó el límite diario de escrituras (crear, actualizar o eliminar) para su dirección IP. Máximo por día: {limit}. Intente nuevamente más tarde.";
+
+        var logger = httpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(RateLimitingExtensions).FullName!);
+        logger.LogWarning(
+            "Límite diario excedido: {ClientIp} en {Method} {Path} (política {Policy}, máximo {Limit} por día)",
+            LoggingExtensions.ClientIp(httpContext),
+            httpContext.Request.Method,
+            httpContext.Request.Path.Value,
+            isRead ? RateLimitPolicies.Reads : RateLimitPolicies.Writes,
+            limit);
 
         var problemDetailsService = httpContext.RequestServices.GetRequiredService<IProblemDetailsService>();
 

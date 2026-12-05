@@ -15,7 +15,7 @@ public sealed class GlobalExceptionHandler(
         var problem = CreateProblem(exception);
 
         if (problem.Status == StatusCodes.Status500InternalServerError)
-            logger.LogError(exception, "Excepción no controlada");
+            logger.LogError(exception, "Excepción no controlada en {Method} {Path}", httpContext.Request.Method, httpContext.Request.Path.Value);
 
         httpContext.Response.StatusCode = problem.Status!.Value;
 

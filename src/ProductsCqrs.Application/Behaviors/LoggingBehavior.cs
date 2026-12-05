@@ -1,6 +1,9 @@
 using System.Diagnostics;
+using FluentValidation;
 using Microsoft.Extensions.Logging;
 using ProductsCqrs.Application.Abstractions.Messaging;
+using ProductsCqrs.Application.Common;
+using ProductsCqrs.Domain.Common;
 
 namespace ProductsCqrs.Application.Behaviors;
 
@@ -19,9 +22,11 @@ internal sealed class LoggingBehavior<TRequest, TResponse>(ILogger<LoggingBehavi
             logger.LogInformation("{Request} completado en {Milliseconds:N1} ms", requestName, ElapsedMilliseconds(startedAt));
             return response;
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is ValidationException or NotFoundException or DomainException)
         {
-            logger.LogWarning("{Request} falló en {Milliseconds:N1} ms: {Error}", requestName, ElapsedMilliseconds(startedAt), exception.Message);
+            // Fallo esperado (error del cliente): Warning. Cualquier otra excepción es un error
+            // inesperado y se registra una sola vez como Error en el GlobalExceptionHandler.
+            logger.LogWarning("{Request} rechazado en {Milliseconds:N1} ms: {Reason}", requestName, ElapsedMilliseconds(startedAt), exception.Message);
             throw;
         }
     }

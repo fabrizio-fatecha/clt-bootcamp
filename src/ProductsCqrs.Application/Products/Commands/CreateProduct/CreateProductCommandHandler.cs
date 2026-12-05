@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using ProductsCqrs.Application.Abstractions.Messaging;
 using ProductsCqrs.Domain.Common;
 using ProductsCqrs.Domain.Products;
@@ -7,7 +8,8 @@ namespace ProductsCqrs.Application.Products.Commands.CreateProduct;
 internal sealed class CreateProductCommandHandler(
     IProductRepository productRepository,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider) : ICommandHandler<CreateProductCommand, ProductResponse>
+    TimeProvider timeProvider,
+    ILogger<CreateProductCommandHandler> logger) : ICommandHandler<CreateProductCommand, ProductResponse>
 {
     public async Task<ProductResponse> Handle(CreateProductCommand command, CancellationToken ct)
     {
@@ -17,6 +19,8 @@ internal sealed class CreateProductCommandHandler(
 
         productRepository.Add(product);
         await unitOfWork.SaveChangesAsync(ct);
+
+        logger.LogInformation("Producto {ProductId} creado: {ProductName} (precio {Price}, stock {Stock})", product.Id, product.Name, product.Price, product.Stock);
 
         return product.ToResponse();
     }
