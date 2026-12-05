@@ -1,0 +1,181 @@
+name: CD
+
+# Publica la imagen y despliega a producción al crear un tag vX.Y.Z (o a mano, con la versión).
+# El repo es la única fuente de verdad: el deploy aplica helm/products-cqrs con values-prod.yaml
+# y no pasa ningún otro valor. Por eso la versión debe estar ya escrita en el repo.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Versión a publicar y desplegar, sin la v (ej. 1.1.0)
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-produccion
+  cancel-in-progress: false
+
+env:
+  IMAGE: fabriziogiovannifatechavera/bootcamp-clt-api
+  HELM_VERSION: v4.3.2
+  RELEASE: products-cqrs
+  NAMESPACE: default
+  PUBLIC_URL: https://products.fatecha.com.py
+
+jobs:
+  version:
+    name: Validar versión
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: azure/setup-helm@v5
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: Resolver la versión
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="$INPUT_VERSION"
+          fi
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Versión inválida: '$version' (se espera X.Y.Z)"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Solo se publica código que ya está en main
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "::error::El commit $GITHUB_SHA no está en main."; exit 1; }
+
+      - name: El repo ya declara esta versión (Chart, values y compose) y dev == prod
+        run: python3 scripts/verificar-consistencia.py --version "${{ steps.version.outputs.version }}"
+
+  image:
+    name: Imagen en Docker Hub
+    needs: version
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # Las versiones son inmutables: si ya existe (por ejemplo, subida a mano), no se reconstruye.
+      - name: ¿Ya existe la imagen?
+        id: existe
+        run: |
+          if docker buildx imagetools inspect "$IMAGE:$VERSION" > /dev/null 2>&1; then
+            echo "existe=true" >> "$GITHUB_OUTPUT"
+            echo "La imagen $IMAGE:$VERSION ya existe: no se reconstruye."
+          else
+            echo "existe=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.existe.outputs.existe == 'false'
+
+      - uses: docker/setup-qemu-action@v4
+        if: steps.existe.outputs.existe == 'false'
+
+      - name: Build y push (amd64 + arm64)
+        if: steps.existe.outputs.existe == 'false'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: false
+          tags: ${{ env.IMAGE }}:${{ env.VERSION }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: La imagen publicada sirve para amd64 y arm64
+        run: |
+          manifiesto="$(docker buildx imagetools inspect "$IMAGE:$VERSION")"
+          echo "$manifiesto"
+          echo "$manifiesto" | grep -q 'linux/amd64' && echo "$manifiesto" | grep -q 'linux/arm64'
+
+  deploy:
+    name: Desplegar a producción
+    needs: [version, image]
+    # Runner instalado en el servidor de producción (ver docs/cicd.md). Nunca corre en pull requests.
+    runs-on: [self-hosted, products-prod]
+    environment:
+      name: production
+      url: https://products.fatecha.com.py/scalar
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: azure/setup-helm@v5
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: El cluster está disponible
+        run: |
+          if ! kubectl cluster-info > /dev/null 2>&1; then
+            echo "::error::No responde el cluster. Si el servidor se reinició, hay que ejecutar 'minikube start' en él."
+            exit 1
+          fi
+          kubectl get nodes
+
+      - name: Diferencias entre el repo y producción (informativo)
+        run: |
+          helm template "$RELEASE" helm/products-cqrs --namespace "$NAMESPACE" \
+            -f helm/products-cqrs/values-prod.yaml \
+            | kubectl diff --namespace "$NAMESPACE" -f - || true
+
+      # Sin ningún --set: lo que se despliega es exactamente lo que está en el repo.
+      - name: Helm upgrade
+        run: |
+          helm upgrade --install "$RELEASE" helm/products-cqrs \
+            --namespace "$NAMESPACE" \
+            -f helm/products-cqrs/values-prod.yaml \
+            --atomic --timeout 6m --history-max 5
+
+      - name: Rollout y versión en ejecución
+        run: |
+          kubectl rollout status "deployment/$RELEASE-api" --namespace "$NAMESPACE" --timeout=180s
+          actual="$(kubectl get "deployment/$RELEASE-api" --namespace "$NAMESPACE" -o jsonpath='{.spec.template.spec.containers[0].image}')"
+          echo "Imagen en ejecución: $actual"
+          [[ "$actual" == "$IMAGE:$VERSION" ]] || { echo "::error::Se esperaba $IMAGE:$VERSION"; exit 1; }
+
+      - name: Smoke test público
+        run: |
+          # El documento OpenAPI no cuenta contra el límite diario por IP.
+          curl --fail --silent --show-error --retry 10 --retry-delay 5 --retry-all-errors \
+            "$PUBLIC_URL/openapi/v1.json" -o openapi.json
+          grep -q '/v1/api/products' openapi.json
+
+      - name: Resumen
+        if: always()
+        run: |
+          {
+            echo "### Despliegue a producción"
+            echo "- Versión: \`$VERSION\`"
+            echo "- Imagen: \`$IMAGE:$VERSION\`"
+            echo "- Revisión de Helm: $(helm history "$RELEASE" --namespace "$NAMESPACE" --max 1 -o json | python3 -c 'import sys,json; print(json.load(sys.stdin)[0]["revision"])' 2>/dev/null || echo desconocida)"
+            echo "- Sitio: $PUBLIC_URL/scalar"
+          } >> "$GITHUB_STEP_SUMMARY"

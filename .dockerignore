@@ -13,3 +13,6 @@ README.md
 docker-compose.yaml
 nginx.conf
 *.pem
+.github/
+scripts/
+docs/
