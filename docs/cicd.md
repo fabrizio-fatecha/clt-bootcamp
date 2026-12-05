@@ -13,7 +13,7 @@ El deploy corre en un runner self-hosted instalado en el servidor (solo conexion
 
 ## Publicar una versión
 
-1. Subir la versión en `helm/products-cqrs/Chart.yaml` (`appVersion`), `helm/products-cqrs/values.yaml` (`api.image.tag`), `docker-compose.yaml` (imagen de `api`) y en `k8s/` (imagen del `deployment.yaml` y la etiqueta `app.kubernetes.io/version`).
+1. Subir la versión en `helm/products-cqrs/Chart.yaml` (`appVersion`), `helm/products-cqrs/values.yaml` (`api.image.tag`) y en `k8s/` (imagen del `deployment.yaml` y la etiqueta `app.kubernetes.io/version`).
 2. Commit y push a `main`. Esperar el CI en verde.
 3. Crear el tag y subirlo:
    ```bash

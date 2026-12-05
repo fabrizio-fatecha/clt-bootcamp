@@ -2,14 +2,13 @@
 
 Spanish :
 
-    Products CQRS: API de productos en .NET 10 con Clean Architecture y CQRS, con PostgreSQL. Logs estructurados con Serilog y Seq. Corre con Docker Compose (con nginx) o en Kubernetes con minikube y Helm, que es lo que usa producción.
+    Products CQRS: API de productos en .NET 10 con Clean Architecture y CQRS, con PostgreSQL. Logs estructurados con Serilog y Seq. Corre en Kubernetes con minikube y Helm, que es lo que usa producción.
 
-    Para Docker Compose y para desarrollar, primero se copia .env.example a .env y se completa la clave POSTGRES_PASSWORD. Ahí están todas las variables.
+    Las variables de entorno de la API viven en el ConfigMap y el Secret del chart (helm/products-cqrs/values.yaml), no en la imagen.
 
-    Con Docker Compose: docker compose up -d --build, se abre http://localhost/scalar y los logs se ven en Seq: http://localhost:5341
-    Para desarrollar: docker compose up -d db y después dotnet run --project src/ProductsCqrs.Api (http://localhost:5280/scalar)
+    Para desarrollar: con minikube corriendo, kubectl port-forward svc/products-cqrs-db 5432:5432 y después dotnet run --project src/ProductsCqrs.Api (http://localhost:5280/scalar)
 
-    Cada IP puede hacer 50 lecturas y 1 escritura (crear, editar o borrar) por día. Los números se cambian en el .env, o en helm/products-cqrs/values.yaml con Kubernetes.
+    Cada IP puede hacer 50 lecturas y 1 escritura (crear, editar o borrar) por día. Los números se cambian en helm/products-cqrs/values.yaml.
 
     La API está versionada: los endpoints viven bajo /v1/api/products (la ruta anterior /api/products ya no existe).
 
@@ -23,14 +22,13 @@ Spanish :
 
 English :
 
-    Products CQRS: A .NET 10 product API built using Clean Architecture and CQRS, with PostgreSQL. Structured logging with Serilog and Seq. It runs with Docker Compose (with Nginx) or on Kubernetes with minikube and Helm, which is what production uses.
+    Products CQRS: A .NET 10 product API built using Clean Architecture and CQRS, with PostgreSQL. Structured logging with Serilog and Seq. It runs on Kubernetes with minikube and Helm, which is what production uses.
 
-    For Docker Compose and for development, first copy `.env.example` to `.env` and provide a value for the `POSTGRES_PASSWORD` key. All necessary variables are defined there.
+    The API environment variables live in the chart's ConfigMap and Secret (`helm/products-cqrs/values.yaml`), not in the image.
 
-    With Docker Compose: execute `docker compose up -d --build`, access `http://localhost/scalar`, and read the logs in Seq at `http://localhost:5341`.
-    For development: run `docker compose up -d db`, then execute `dotnet run --project src/ProductsCqrs.Api` (available at `http://localhost:5280/scalar`).
+    For development: with minikube running, `kubectl port-forward svc/products-cqrs-db 5432:5432`, then `dotnet run --project src/ProductsCqrs.Api` (available at `http://localhost:5280/scalar`).
 
-    Each IP address is limited to 50 read operations and 1 write operation (create, edit, or delete) per day. These limits can be adjusted in the `.env` file, or in `helm/products-cqrs/values.yaml` on Kubernetes.
+    Each IP address is limited to 50 read operations and 1 write operation (create, edit, or delete) per day. These limits can be adjusted in `helm/products-cqrs/values.yaml`.
 
     The API is versioned: endpoints live under `/v1/api/products` (the previous `/api/products` route no longer exists).
 
