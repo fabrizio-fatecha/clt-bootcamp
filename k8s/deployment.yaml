@@ -1,0 +1,93 @@
+# Generado por scripts/generar-k8s.py a partir de helm/products-cqrs con values-prod.yaml.
+# No editar a mano: se cambia el chart y se vuelve a generar.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: products-cqrs-api
+  labels:
+    helm.sh/chart: products-cqrs-0.2.0
+    app.kubernetes.io/name: products-cqrs
+    app.kubernetes.io/instance: products-cqrs
+    app.kubernetes.io/component: api
+    app.kubernetes.io/version: "1.1.0"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: products-cqrs
+      app.kubernetes.io/instance: products-cqrs
+      app.kubernetes.io/component: api
+  template:
+    metadata:
+      annotations:
+        checksum/config: 2e250d5f50034f08436de384292ac0ae80a56df827ea33d1c1f926b89b34dd75
+      labels:
+        app.kubernetes.io/name: products-cqrs
+        app.kubernetes.io/instance: products-cqrs
+        app.kubernetes.io/component: api
+    spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: "fabriziogiovannifatechavera/bootcamp-clt-api:1.1.0"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: products-cqrs-config
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: products-cqrs-secret
+                  key: POSTGRES_PASSWORD
+            - name: SEQ_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: products-cqrs-secret
+                  key: SEQ_API_KEY
+                  optional: true
+          startupProbe:
+            httpGet:
+              path: /openapi/v1.json
+              port: http
+            failureThreshold: 30
+            periodSeconds: 2
+          readinessProbe:
+            httpGet:
+              path: /openapi/v1.json
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /openapi/v1.json
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+          resources:
+            limits:
+              cpu: 500m
+              memory: 256Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

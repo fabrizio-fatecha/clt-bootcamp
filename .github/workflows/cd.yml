@@ -66,6 +66,9 @@ jobs:
       - name: El repo ya declara esta versión (Chart, values y compose) y dev == prod
         run: python3 scripts/verificar-consistencia.py --version "${{ steps.version.outputs.version }}"
 
+      - name: La carpeta k8s/ coincide con el chart
+        run: python3 scripts/generar-k8s.py --verificar
+
   image:
     name: Imagen en Docker Hub
     needs: version

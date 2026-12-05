@@ -6,7 +6,7 @@ Principio: **el repositorio es producción**. Lo que está en `helm/products-cqr
 
 | Workflow | Cuándo corre | Qué hace |
 |---|---|---|
-| `ci.yml` | En cada pull request y push a `main` | `dotnet restore` y `build`, `helm lint` (dev y prod), comprueba que dev y prod renderizan lo mismo (solo cambia el host del Ingress) y que la versión coincide en todos los archivos, y construye la imagen sin publicarla |
+| `ci.yml` | En cada pull request y push a `main` | `dotnet restore` y `build`, `helm lint` (dev y prod), comprueba que dev y prod renderizan lo mismo (solo cambia el host del Ingress), que la versión coincide en todos los archivos y que la carpeta `k8s/` coincide con el chart, y construye la imagen sin publicarla |
 | `cd.yml` | Al subir un tag `vX.Y.Z` (o manualmente con la versión) | Publica la imagen multiarquitectura en Docker Hub (si esa versión no existe) y despliega en producción con `helm upgrade --atomic`, sin ningún `--set`. Después verifica la imagen en ejecución y el sitio público |
 
 El deploy corre en un runner self-hosted instalado en el servidor (solo conexiones salientes, no hace falta abrir puertos). Solo el job `deploy` lo usa, y solo con tags o ejecución manual: **nunca con pull requests**.
@@ -14,14 +14,15 @@ El deploy corre en un runner self-hosted instalado en el servidor (solo conexion
 ## Publicar una versión
 
 1. Subir la versión en los tres lugares: `helm/products-cqrs/Chart.yaml` (`appVersion`), `helm/products-cqrs/values.yaml` (`api.image.tag`) y `docker-compose.yaml` (imagen de `api`).
-2. Comprobarlo: `python3 scripts/verificar-consistencia.py --version X.Y.Z`
-3. Commit y push a `main`. Esperar el CI en verde.
-4. Crear el tag y subirlo:
+2. Regenerar los manifiestos planos: `python3 scripts/generar-k8s.py` (la carpeta `k8s/` es el chart renderizado; el CI falla si no está al día).
+3. Comprobarlo: `python3 scripts/verificar-consistencia.py --version X.Y.Z`
+4. Commit y push a `main`. Esperar el CI en verde.
+5. Crear el tag y subirlo:
    ```bash
    git tag vX.Y.Z
    git push origin vX.Y.Z
    ```
-5. En GitHub → Actions → CD: aprobar el despliegue (Environment `production`) y esperar el resumen.
+6. En GitHub → Actions → CD: aprobar el despliegue (Environment `production`) y esperar el resumen.
 
 Volver atrás: en el servidor, `helm rollback products-cqrs` (con `--atomic`, un deploy fallido ya se revierte solo).
 

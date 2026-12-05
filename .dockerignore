@@ -16,3 +16,4 @@ nginx.conf
 .github/
 scripts/
 docs/
+k8s/

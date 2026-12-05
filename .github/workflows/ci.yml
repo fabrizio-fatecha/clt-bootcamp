@@ -54,6 +54,9 @@ jobs:
       - name: Dev y prod renderizan lo mismo, y la versión coincide en todos los archivos
         run: python3 scripts/verificar-consistencia.py
 
+      - name: La carpeta k8s/ coincide con el chart
+        run: python3 scripts/generar-k8s.py --verificar
+
   docker:
     name: Build de la imagen
     runs-on: ubuntu-latest

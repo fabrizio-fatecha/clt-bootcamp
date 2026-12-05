@@ -14,6 +14,7 @@ Spanish :
     La API está versionada: los endpoints viven bajo /v1/api/products (la ruta anterior /api/products ya no existe).
 
     Con Kubernetes (carpeta helm/products-cqrs): minikube start, helm install products-cqrs helm/products-cqrs -f helm/products-cqrs/values-dev.yaml y kubectl port-forward svc/products-cqrs-api 8080:80 (http://localhost:8080/scalar)
+    La carpeta k8s/ tiene los manifiestos planos (Deployment, Service, ConfigMap, Ingress, base de datos y Seq) para aplicarlos con kubectl apply -f k8s/ (ver k8s/README.md). Son el mismo chart ya renderizado, no una configuración distinta: se generan con python3 scripts/generar-k8s.py y el CI verifica que coincidan.
     El Ingress ocupa el lugar del nginx. Desarrollo y producción usan el mismo chart y la misma configuración: solo cambian el host del Ingress y el origen del Secret. En producción el Secret (products-cqrs-secret) se crea a mano y no va en el repo; sus claves están en docs/cicd.md.
     Los pods de la API corren sin root, con el sistema de archivos de solo lectura y sin capabilities.
 
@@ -34,6 +35,7 @@ English :
     The API is versioned: endpoints live under `/v1/api/products` (the previous `/api/products` route no longer exists).
 
     On Kubernetes (`helm/products-cqrs` folder): `minikube start`, `helm install products-cqrs helm/products-cqrs -f helm/products-cqrs/values-dev.yaml` and `kubectl port-forward svc/products-cqrs-api 8080:80` (http://localhost:8080/scalar)
+    The `k8s/` folder holds the plain manifests (Deployment, Service, ConfigMap, Ingress, database and Seq) to apply with `kubectl apply -f k8s/` (see `k8s/README.md`). They are the same chart already rendered, not a different configuration: they are generated with `python3 scripts/generar-k8s.py` and CI checks they match.
     The Ingress takes the place of nginx. Development and production use the same chart and the same configuration: only the Ingress host and the origin of the Secret change. In production the Secret (`products-cqrs-secret`) is created by hand and is not in the repo; its keys are listed in `docs/cicd.md`.
     The API pods run as non-root, with a read-only filesystem and no capabilities.
 

@@ -1,0 +1,25 @@
+# Generado por scripts/generar-k8s.py a partir de helm/products-cqrs con values-prod.yaml.
+# No editar a mano: se cambia el chart y se vuelve a generar.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: products-cqrs-config
+  labels:
+    helm.sh/chart: products-cqrs-0.2.0
+    app.kubernetes.io/name: products-cqrs
+    app.kubernetes.io/instance: products-cqrs
+    app.kubernetes.io/component: api
+    app.kubernetes.io/version: "1.1.0"
+    app.kubernetes.io/managed-by: Helm
+data:
+  ASPNETCORE_HTTP_PORTS: "8080"
+  ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+  POSTGRES_HOST: products-cqrs-db
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: "bootcamp_db"
+  POSTGRES_USER: "bootcamp_user"
+  RATE_LIMIT_READS_PER_DAY: "50"
+  RATE_LIMIT_WRITES_PER_DAY: "1"
+  SEQ_SERVER_URL: "http://products-cqrs-seq:80"
+  ASPNETCORE_ENVIRONMENT: "Production"
+  Serilog__MinimumLevel__Default: "Information"

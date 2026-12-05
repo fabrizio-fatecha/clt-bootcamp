@@ -1,0 +1,88 @@
+# Generado por scripts/generar-k8s.py a partir de helm/products-cqrs con values-prod.yaml.
+# No editar a mano: se cambia el chart y se vuelve a generar.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: products-cqrs-db
+  labels:
+    helm.sh/chart: products-cqrs-0.2.0
+    app.kubernetes.io/name: products-cqrs
+    app.kubernetes.io/instance: products-cqrs
+    app.kubernetes.io/component: db
+    app.kubernetes.io/version: "1.1.0"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  serviceName: products-cqrs-db
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: products-cqrs
+      app.kubernetes.io/instance: products-cqrs
+      app.kubernetes.io/component: db
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: products-cqrs
+        app.kubernetes.io/instance: products-cqrs
+        app.kubernetes.io/component: db
+    spec:
+      containers:
+        - name: db
+          image: "postgres:17"
+          ports:
+            - name: postgres
+              containerPort: 5432
+              protocol: TCP
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: products-cqrs-config
+                  key: POSTGRES_USER
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: products-cqrs-config
+                  key: POSTGRES_DB
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: products-cqrs-secret
+                  key: POSTGRES_PASSWORD
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 12
+          resources:
+            limits:
+              memory: 384Mi
+            requests:
+              cpu: 50m
+              memory: 128Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: initdb
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+      volumes:
+        - name: initdb
+          configMap:
+            name: products-cqrs-db-initdb
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 2Gi

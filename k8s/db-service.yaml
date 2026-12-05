@@ -1,0 +1,24 @@
+# Generado por scripts/generar-k8s.py a partir de helm/products-cqrs con values-prod.yaml.
+# No editar a mano: se cambia el chart y se vuelve a generar.
+apiVersion: v1
+kind: Service
+metadata:
+  name: products-cqrs-db
+  labels:
+    helm.sh/chart: products-cqrs-0.2.0
+    app.kubernetes.io/name: products-cqrs
+    app.kubernetes.io/instance: products-cqrs
+    app.kubernetes.io/component: db
+    app.kubernetes.io/version: "1.1.0"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: products-cqrs
+    app.kubernetes.io/instance: products-cqrs
+    app.kubernetes.io/component: db
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+      protocol: TCP
