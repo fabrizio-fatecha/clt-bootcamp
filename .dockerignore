@@ -11,5 +11,4 @@ helm/
 README.md
 *.pem
 .github/
-docs/
 k8s/
