@@ -17,7 +17,9 @@ public static class DependencyInjection
     {
         var connectionString = BuildConnectionString(configuration);
 
-        services.AddDbContext<ProductsDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<ProductsDbContext>(options => options.UseNpgsql(
+            connectionString,
+            npgsql => npgsql.EnableRetryOnFailure(maxRetryCount: 3)));
 
         services.AddScoped<IUnitOfWork>(serviceProvider => serviceProvider.GetRequiredService<ProductsDbContext>());
         services.AddScoped<IProductRepository, ProductRepository>();

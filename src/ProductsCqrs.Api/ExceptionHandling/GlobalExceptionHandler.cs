@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Npgsql;
 using ProductsCqrs.Application.Common;
 using ProductsCqrs.Domain.Common;
 
@@ -12,10 +13,22 @@ public sealed class GlobalExceptionHandler(
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken ct)
     {
+        if (exception is OperationCanceledException && httpContext.RequestAborted.IsCancellationRequested)
+        {
+            httpContext.Response.StatusCode = StatusCodeClientClosedRequest;
+            return true;
+        }
+
         var problem = CreateProblem(exception);
 
         if (problem.Status == StatusCodes.Status500InternalServerError)
             logger.LogError(exception, "Excepción no controlada en {Method} {Path}", httpContext.Request.Method, httpContext.Request.Path.Value);
+        else if (problem.Status == StatusCodes.Status503ServiceUnavailable)
+            logger.LogWarning(
+                "Base de datos no disponible en {Method} {Path}: {ExceptionType}",
+                httpContext.Request.Method,
+                httpContext.Request.Path.Value,
+                exception.GetType().Name);
 
         httpContext.Response.StatusCode = problem.Status!.Value;
 
@@ -26,6 +39,8 @@ public sealed class GlobalExceptionHandler(
             ProblemDetails = problem
         });
     }
+
+    private const int StatusCodeClientClosedRequest = 499;
 
     private static ProblemDetails CreateProblem(Exception exception) => exception switch
     {
@@ -52,12 +67,28 @@ public sealed class GlobalExceptionHandler(
             Title = "Regla de negocio violada",
             Detail = domainException.Message
         },
+        _ when IsDatabaseUnavailable(exception) => new ProblemDetails
+        {
+            Status = StatusCodes.Status503ServiceUnavailable,
+            Title = "Base de datos no disponible"
+        },
         _ => new ProblemDetails
         {
             Status = StatusCodes.Status500InternalServerError,
             Title = "Error interno del servidor"
         }
     };
+
+    private static bool IsDatabaseUnavailable(Exception exception)
+    {
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is NpgsqlException and not PostgresException)
+                return true;
+        }
+
+        return false;
+    }
 
     private static Dictionary<string, string[]> GroupErrorsByProperty(ValidationException exception)
         => exception.Errors

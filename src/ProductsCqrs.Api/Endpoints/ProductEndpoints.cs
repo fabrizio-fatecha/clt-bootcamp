@@ -17,7 +17,8 @@ public static class ProductEndpoints
     {
         var products = app.MapGroup("/v1/api/products")
             .WithTags("Productos")
-            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         products.MapGet("/", ListProducts)
             .WithName("ListProducts")
@@ -30,6 +31,7 @@ public static class ProductEndpoints
             .WithName("GetProduct")
             .WithSummary("Obtiene un producto por su id")
             .RequireRateLimiting(RateLimitPolicies.Reads)
+            .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         products.MapPost("/", CreateProduct)
@@ -52,6 +54,7 @@ public static class ProductEndpoints
             .WithName("DeleteProduct")
             .WithSummary("Elimina un producto")
             .RequireRateLimiting(RateLimitPolicies.Writes)
+            .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         return app;
