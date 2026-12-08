@@ -55,6 +55,26 @@ Las dependencias apuntan hacia adentro.
 
 <img src="images/api-flow.png" alt="Recorrido de una solicitud dentro de la API" width="760">
 
+### 1.5 Protección en el borde
+
+El nginx del servidor es la primera capa de defensa. Su configuración está en `edge/`, un archivo por dominio.
+
+**`products.fatecha.com.py`** (`edge/products.fatecha.com.py.conf`)
+
+- HTTPS obligatorio: el puerto 80 redirige a 443 y solo se aceptan TLS 1.2 y 1.3.
+- Solo se aceptan las rutas de la aplicación: `/v1/api/`, `/scalar` y `/openapi/`. Cualquier otra (`/.env`, `/admin`, `/login`…) se corta con `444`, sin respuesta, y no llega al cluster ni a Seq.
+- Límite de 10 solicitudes por segundo por IP, con ráfaga de 20 (429 al excederlo).
+
+**`seq.fatecha.com.py`** (`edge/seq.fatecha.com.py.conf`)
+
+- HTTPS obligatorio, con las mismas versiones de TLS.
+- El login se limita a 5 intentos por minuto y por IP (429 al excederlo).
+- La ingesta (`/api/events/raw` e `/ingest/`) devuelve 404: la API envía los logs por dentro del cluster.
+
+**Certificados:** Let's Encrypt, emitidos con certbot por el método webroot. Un contenedor de certbot los renueva solo.
+
+Estos límites son del borde; el límite diario por IP de la sección 2.3 lo aplica la propia API.
+
 ---
 
 ## 2. API
