@@ -204,7 +204,7 @@ Every event carries filterable properties: `Application`, `Environment`, `Machin
 
 Seq runs inside the cluster and is published at <https://seq.fatecha.com.py> with the user `admin`.
 
-The server nginx (`edge/seq.fatecha.com.py.conf`) limits login to 5 attempts per minute per IP, returning 429 when exceeded. It does not expose ingestion (`/api/events`), because the API sends logs inside the cluster.
+The server nginx (`edge/seq.fatecha.com.py.conf`) limits login to 5 attempts per minute per IP, returning 429 when exceeded. It does not expose ingestion (`/api/events/raw` and `/ingest/`), because the API sends logs inside the cluster.
 
 To open it without going through the internet:
 
