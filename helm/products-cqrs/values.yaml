@@ -70,6 +70,8 @@ seq:
     pullPolicy: IfNotPresent
   service:
     port: 80
+  ingress:
+    host: ""
   cacheSystemRamTarget: "0.5"
   storage:
     size: 2Gi

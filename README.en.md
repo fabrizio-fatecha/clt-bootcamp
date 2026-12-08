@@ -131,7 +131,7 @@ The API is at <http://localhost:8080/scalar>. Development and production use the
 
 ### Without Helm
 
-The `k8s/` folder holds the same manifests as the chart with `values-prod.yaml`: `configmap.yaml`, `deployment.yaml`, `service.yaml`, `ingress.yaml`, `db-statefulset.yaml`, `db-service.yaml`, `db-initdb-configmap.yaml`, `seq-statefulset.yaml`, `seq-service.yaml` and `secret.yaml.example`.
+The `k8s/` folder holds the same manifests as the chart with `values-prod.yaml`: `configmap.yaml`, `deployment.yaml`, `service.yaml`, `ingress.yaml`, `db-statefulset.yaml`, `db-service.yaml`, `db-initdb-configmap.yaml`, `seq-statefulset.yaml`, `seq-service.yaml`, `ingress-seq.yaml` and `secret.yaml.example`.
 
 ```bash
 minikube start
@@ -172,13 +172,13 @@ Every event carries filterable properties: `Application`, `Environment`, `Machin
 | Error | Unexpected failures (500), with their exception |
 | Fatal | The API cannot start |
 
-Seq runs inside the cluster and is not exposed to the internet:
+Seq is published at <https://seq.fatecha.com.py> with the user `admin`. The server nginx (`edge/seq.fatecha.com.py.conf`) limits login to 5 attempts per minute per IP (429 when exceeded) and does not expose ingestion (`/api/events`), because the API sends logs inside the cluster.
+
+To open it without going through the internet:
 
 ```bash
 kubectl port-forward svc/products-cqrs-seq 8081:80
 ```
-
-Open <http://localhost:8081> with the user `admin`.
 
 ## CI/CD
 

@@ -3,3 +3,7 @@ ingress:
 
 secret:
   existingSecret: products-cqrs-secret
+
+seq:
+  ingress:
+    host: seq.fatecha.com.py
